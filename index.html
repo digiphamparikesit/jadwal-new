@@ -7095,12 +7095,13 @@ setTab = function(t){ _setTabOrig(t); if (t === 'jadwal') requestAnimationFrame(
   
 </script>  
 
-  <!-- Tempel seluruh isi file ini tepat sebelum </body>, setelah script utama -->
+<!-- Ganti blok "tukar sendiri" yang lama dengan seluruh isi file ini -->
 <script>
 (function(){
   var JENIS = 'tukar_sendiri';
   var $ = function(id){ return document.getElementById(id); };
   var val = function(id){ return ($(id) || {}).value || ''; };
+  var kodeLama = '', kunci = '';
   JENIS_LABEL[JENIS] = 'Tukar Shift Sendiri';
 
   $('jenisPicker').insertAdjacentHTML('beforeend',
@@ -7109,50 +7110,48 @@ setTab = function(t){ _setTabOrig(t); if (t === 'jadwal') requestAnimationFrame(
     '<span class="lbl">Tukar Shift Sendiri</span></button>');
 
   var info = document.querySelector('#tab-form .info-box');
-  if(info && info.children[2]) info.children[2].innerHTML = 'Tukar jadwal sendiri tanpa pengganti: pilih <b>Tukar Shift Sendiri</b>.';
+  if(info && info.children[2]) info.children[2].innerHTML = 'Ganti shift sendiri tanpa pengganti: pilih <b>Tukar Shift Sendiri</b>.';
 
   var renderAsli = renderFormFields;
   renderFormFields = function(){
     if(state.formJenis !== JENIS) return renderAsli();
+    kunci = ''; kodeLama = '';
     $('formFields').innerHTML =
-      '<div class="form-group"><label>Tanggal pertama <span class="req">*</span></label><input type="date" id="fSendiri1" value="' + todayISO() + '"></div>' +
-      '<div class="form-group"><label>Tanggal kedua <span class="req">*</span></label><input type="date" id="fSendiri2"><div class="hint">Kode shift di kedua tanggal akan saling ditukar</div></div>' +
-      '<div class="preview-card" id="selfCard" style="display:none"></div>';
+      '<div class="form-group"><label>Tanggal <span class="req">*</span></label><input type="date" id="fSendiriTgl" value="' + todayISO() + '"><div class="hint" id="fSendiriInfo"></div></div>' +
+      '<div class="form-group"><label>Ganti menjadi shift <span class="req">*</span></label><select id="fSendiriKode"><option value="">— Pilih shift —</option>' +
+      SHIFT_CODES.map(function(k){ return '<option value="' + k + '">' + k + ' — ' + esc(state.legend[k].label) + '</option>'; }).join('') +
+      '</select></div>';
     checkFormReady();
   };
 
   var cekAsli = checkFormReady;
   checkFormReady = function(){
     if(state.formJenis !== JENIS) return cekAsli();
-    var a = val('fSendiri1'), b = val('fSendiri2');
-    $('submitFormBtn').disabled = !(val('formNip') && a && b && a !== b);
+    var baru = val('fSendiriKode');
+    $('submitFormBtn').disabled = !(val('formNip') && kodeLama && baru && baru !== kodeLama);
   };
 
   function panggil(simpan){
-    return sb.rpc('rpc_tukar_shift_sendiri', {
-      p_nip: val('formNip'), p_tgl1: val('fSendiri1'), p_tgl2: val('fSendiri2'),
+    return sb.rpc('rpc_ganti_shift_sendiri', {
+      p_nip: val('formNip'), p_tanggal: val('fSendiriTgl'), p_kode_baru: val('fSendiriKode') || null,
       p_keterangan: val('formKeterangan').trim(), p_simpan: simpan
     });
   }
 
   async function lihatJadwal(){
-    var card = $('selfCard');
-    if(!card) return;
-    var t1 = val('fSendiri1'), t2 = val('fSendiri2');
-    var key = [val('formNip'), t1, t2].join('|');
-    if(card.dataset.key === key) return;
-    card.dataset.key = key;
-    if(!val('formNip') || !t1 || !t2){ card.style.display = 'none'; return; }
-    card.style.display = 'block';
-    card.textContent = 'Memuat…';
+    var info = $('fSendiriInfo');
+    var baru = val('formNip') + '|' + val('fSendiriTgl');
+    if(!info || baru === kunci) return;
+    kunci = baru; kodeLama = '';
+    checkFormReady();
+    if(!val('formNip') || !val('fSendiriTgl')){ info.textContent = 'Pilih nama dan tanggal'; return; }
+    info.textContent = 'Memuat jadwal…';
     var r = await panggil(false);
-    if(card.dataset.key !== key) return;
-    var d = r.data;
-    if(r.error || !d.success){ card.textContent = '⚠️ ' + (r.error ? r.error.message : d.error); return; }
-    card.innerHTML = '<div class="lbl">Setelah ditukar</div><div class="preview-swap">' +
-      [[t1, d.kode_1, d.kode_2], [t2, d.kode_2, d.kode_1]].map(function(x){
-        return '<div class="preview-staff"><div class="n">' + fmtDateShort(x[0]) + '</div><div class="k">' + esc(x[1]) + ' → ' + esc(x[2]) + '</div></div>';
-      }).join('') + '</div>';
+    if(baru !== kunci) return;
+    if(r.error || !r.data.success){ info.textContent = '⚠️ ' + (r.error ? r.error.message : r.data.error); return; }
+    kodeLama = r.data.kode_lama;
+    info.textContent = 'Shift Anda saat ini: ' + kodeLama + ' — ' + state.legend[kodeLama].label;
+    checkFormReady();
   }
 
   var previewAsli = updateFormPreview;
@@ -7161,7 +7160,6 @@ setTab = function(t){ _setTabOrig(t); if (t === 'jadwal') requestAnimationFrame(
     if(state.formJenis === JENIS){ checkFormReady(); lihatJadwal(); }
   };
 
-  // capture: mendahului tombol Kirim bawaan
   document.addEventListener('click', async function(e){
     var btn = e.target.closest('#submitFormBtn');
     if(!btn || state.formJenis !== JENIS) return;
@@ -7173,10 +7171,10 @@ setTab = function(t){ _setTabOrig(t); if (t === 'jadwal') requestAnimationFrame(
       if(r.error) throw r.error;
       if(!r.data.success) throw new Error(r.data.error);
       resetForm();
-      $('formPreview').innerHTML = '<div class="alert-box success"><div><b>Shift berhasil ditukar.</b><br>Jadwal Lengkap sudah diperbarui.</div></div>';
+      $('formPreview').innerHTML = '<div class="alert-box success"><div><b>Shift berhasil diganti.</b><br>Jadwal Lengkap sudah diperbarui.</div></div>';
       loadDataJadwalBulan(state.jadwalTahun, state.jadwalBulan);
     }catch(err){
-      $('formPreview').innerHTML = '<div class="alert-box error"><div><b>Gagal menukar shift</b><br>' + esc(err.message) + '</div></div>';
+      $('formPreview').innerHTML = '<div class="alert-box error"><div><b>Gagal mengganti shift</b><br>' + esc(err.message) + '</div></div>';
       btn.disabled = false;
     }finally{ btn.innerHTML = label; }
   }, true);
