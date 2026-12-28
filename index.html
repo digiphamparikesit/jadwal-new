@@ -7094,5 +7094,93 @@ setTab = function(t){ _setTabOrig(t); if (t === 'jadwal') requestAnimationFrame(
 })();
   
 </script>  
+
+  <!-- Tempel seluruh isi file ini tepat sebelum </body>, setelah script utama -->
+<script>
+(function(){
+  var JENIS = 'tukar_sendiri';
+  var $ = function(id){ return document.getElementById(id); };
+  var val = function(id){ return ($(id) || {}).value || ''; };
+  JENIS_LABEL[JENIS] = 'Tukar Shift Sendiri';
+
+  $('jenisPicker').insertAdjacentHTML('beforeend',
+    '<button type="button" class="jenis-btn" data-jenis="' + JENIS + '">' +
+    '<span class="icon" style="background:#2563EB"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></span>' +
+    '<span class="lbl">Tukar Shift Sendiri</span></button>');
+
+  var info = document.querySelector('#tab-form .info-box');
+  if(info && info.children[2]) info.children[2].innerHTML = 'Tukar jadwal sendiri tanpa pengganti: pilih <b>Tukar Shift Sendiri</b>.';
+
+  var renderAsli = renderFormFields;
+  renderFormFields = function(){
+    if(state.formJenis !== JENIS) return renderAsli();
+    $('formFields').innerHTML =
+      '<div class="form-group"><label>Tanggal pertama <span class="req">*</span></label><input type="date" id="fSendiri1" value="' + todayISO() + '"></div>' +
+      '<div class="form-group"><label>Tanggal kedua <span class="req">*</span></label><input type="date" id="fSendiri2"><div class="hint">Kode shift di kedua tanggal akan saling ditukar</div></div>' +
+      '<div class="preview-card" id="selfCard" style="display:none"></div>';
+    checkFormReady();
+  };
+
+  var cekAsli = checkFormReady;
+  checkFormReady = function(){
+    if(state.formJenis !== JENIS) return cekAsli();
+    var a = val('fSendiri1'), b = val('fSendiri2');
+    $('submitFormBtn').disabled = !(val('formNip') && a && b && a !== b);
+  };
+
+  function panggil(simpan){
+    return sb.rpc('rpc_tukar_shift_sendiri', {
+      p_nip: val('formNip'), p_tgl1: val('fSendiri1'), p_tgl2: val('fSendiri2'),
+      p_keterangan: val('formKeterangan').trim(), p_simpan: simpan
+    });
+  }
+
+  async function lihatJadwal(){
+    var card = $('selfCard');
+    if(!card) return;
+    var t1 = val('fSendiri1'), t2 = val('fSendiri2');
+    var key = [val('formNip'), t1, t2].join('|');
+    if(card.dataset.key === key) return;
+    card.dataset.key = key;
+    if(!val('formNip') || !t1 || !t2){ card.style.display = 'none'; return; }
+    card.style.display = 'block';
+    card.textContent = 'Memuat…';
+    var r = await panggil(false);
+    if(card.dataset.key !== key) return;
+    var d = r.data;
+    if(r.error || !d.success){ card.textContent = '⚠️ ' + (r.error ? r.error.message : d.error); return; }
+    card.innerHTML = '<div class="lbl">Setelah ditukar</div><div class="preview-swap">' +
+      [[t1, d.kode_1, d.kode_2], [t2, d.kode_2, d.kode_1]].map(function(x){
+        return '<div class="preview-staff"><div class="n">' + fmtDateShort(x[0]) + '</div><div class="k">' + esc(x[1]) + ' → ' + esc(x[2]) + '</div></div>';
+      }).join('') + '</div>';
+  }
+
+  var previewAsli = updateFormPreview;
+  updateFormPreview = function(){
+    previewAsli();
+    if(state.formJenis === JENIS){ checkFormReady(); lihatJadwal(); }
+  };
+
+  // capture: mendahului tombol Kirim bawaan
+  document.addEventListener('click', async function(e){
+    var btn = e.target.closest('#submitFormBtn');
+    if(!btn || state.formJenis !== JENIS) return;
+    e.stopPropagation();
+    var label = btn.innerHTML;
+    btn.disabled = true; btn.textContent = 'Memproses…';
+    try{
+      var r = await panggil(true);
+      if(r.error) throw r.error;
+      if(!r.data.success) throw new Error(r.data.error);
+      resetForm();
+      $('formPreview').innerHTML = '<div class="alert-box success"><div><b>Shift berhasil ditukar.</b><br>Jadwal Lengkap sudah diperbarui.</div></div>';
+      loadDataJadwalBulan(state.jadwalTahun, state.jadwalBulan);
+    }catch(err){
+      $('formPreview').innerHTML = '<div class="alert-box error"><div><b>Gagal menukar shift</b><br>' + esc(err.message) + '</div></div>';
+      btn.disabled = false;
+    }finally{ btn.innerHTML = label; }
+  }, true);
+})();
+</script>
 </body>
 </html>
