@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Jadwal Instalasi Farmasi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -441,6 +441,7 @@
     .stat-label{font-size:11px}
     .preview-summary{grid-template-columns:1fr 1fr}
     .jenis-picker{grid-template-columns:repeat(2,1fr)}
+  }
       /* Custom Searchable Dropdown */
   .custom-dropdown-list {
     position: absolute;
@@ -469,6 +470,50 @@
     font-size: 11px;
     margin-left: 5px;
   }
+  /* ===== MOBILE PRAKTIS ===== */
+@media (max-width:900px){
+  /* sidebar tidak tertutup bottom nav (kartu login jadi terlihat) */
+  aside.sidebar{z-index:80;padding-bottom:96px}
+  .sidebar-backdrop{z-index:75}
+
+  /* input 16px = iOS tidak auto-zoom */
+  input:not([type=checkbox]):not(.edit-input-ruangan),
+  select:not(.edit-select), textarea{font-size:16px !important}
+
+  /* tombol lebih mudah ditekan */
+  .btn{min-height:42px}
+  .row-action-btn{width:36px;height:36px}
+  .mobile-bottom{padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+  .mobile-nav{min-width:0}
+
+  /* TABEL: hanya kolom nama yang sticky, kolom ruangan ikut scroll */
+  .table-scroll{max-height:calc(100dvh - 270px);-webkit-overflow-scrolling:touch}
+  .table-card thead th:first-child,
+  .table-card tbody td:first-child{min-width:115px !important;max-width:115px;white-space:normal;font-size:12px;line-height:1.25}
+  .table-card thead th:nth-child(2),
+  .table-card tbody td:nth-child(2){position:static !important;left:auto !important;box-shadow:none !important;min-width:110px !important}
+  .table-card tbody td{padding:7px 6px}
+  .table-card thead th{padding:9px 6px;font-size:10px}
+  .code-pill{min-width:28px;padding:3px 6px;font-size:10.5px}
+  .table-card thead th.today-col{background:#FEF3C7 !important;color:#92400E}
+
+  /* MODAL jadi bottom-sheet */
+  .modal-bg{align-items:flex-end;padding:0}
+  .modal-m,.modal-m.wide{max-width:100% !important;width:100% !important;border-radius:20px 20px 0 0;max-height:92dvh;animation:sheetUp .25s ease}
+  @keyframes sheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  .modal-foot{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+
+  /* Rekap & filter */
+  .room-grid{grid-template-columns:1fr}
+  .chips-row{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+  .chip-modern{flex:none}
+  .filter-row select,.filter-row input{flex:1 1 140px;min-width:0 !important}
+  .page-head{align-items:stretch}
+
+  /* Dashboard: grid inline minmax(380px) bikin meluber di HP */
+  .chart-card [style*="auto-fit"]{grid-template-columns:1fr !important}
+  .dash-toolbar .spacer{display:none}
+}
 </style>
 </head>
 <body>
@@ -1549,6 +1594,10 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>
     <span>Dashboard</span>
   </button>
+    <button class="mobile-nav" id="mobileMenuBtn" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    <span>Menu</span>
+  </button>
 </div>
 
 <!-- MODAL LOGIN -->
@@ -1996,7 +2045,7 @@
       <button class="btn btn-danger hidden" id="kendaraanDeleteBtn">Hapus</button>
       <div style="display:flex;gap:10px;margin-left:auto">
         <button class="btn btn-secondary" id="kendaraanCancelBtn">Batal</button>
-        <button class="btn btn-primary" id="kendaraanSaveBtn" type="button" onclick="saveKendaraan()">Simpan</button>
+        <button class="btn btn-primary" id="kendaraanSaveBtn" type="button">Simpan</button>
       </div>
     </div>
   </div>
@@ -2130,7 +2179,10 @@ function fmtDateLong(d){ return new Date(d+'T00:00:00').toLocaleDateString('id-I
 function fmtDateShort(d){ return new Date(d+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short'}); }
 function fmtDayShort(d){ return new Date(d+'T00:00:00').toLocaleDateString('id-ID',{weekday:'short'}); }
 function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-function todayISO(){ return new Date().toISOString().slice(0,10); }
+function isoLocal(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function todayISO(){ return isoLocal(new Date()); }
+function monthStartISO(){ var d=new Date(); return isoLocal(new Date(d.getFullYear(), d.getMonth(), 1)); }
+function monthEndISO(){ var d=new Date(); return isoLocal(new Date(d.getFullYear(), d.getMonth()+1, 0)); }
 function monthStartISO(){ var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0,10); }
 function monthEndISO(){ var d = new Date(); return new Date(d.getFullYear(), d.getMonth()+1, 0).toISOString().slice(0,10); }
 
@@ -2207,7 +2259,7 @@ function updateMenuVisibility(){
 
 function renderSkeletons(){
   var skel = '<div class="room-modern"><div style="padding:16px 18px"><div class="skeleton" style="height:32px;width:60%;margin-bottom:12px"></div><div class="skeleton" style="height:14px;width:40%"></div></div></div>';
-  ('roomGrid').innerHTML = skel + skel + skel + skel;
+  document.getElementById('roomGrid').innerHTML = skel + skel + skel + skel;
 }
 
 /* ============================================================
@@ -2423,7 +2475,7 @@ function renderJadwal(){
   var dates = state.data.dates;
   document.getElementById('tableHeadRow').innerHTML =
   '<th>Nama</th><th>' + (state.editMode ? 'Ruangan (Edit)' : 'Ruangan') + '</th><th>Kategori</th>' +
-  dates.map(function(d){ return '<th>'+fmtDayShort(d)+'<br><span style="font-weight:500;opacity:.7">'+fmtDateShort(d)+'</span></th>'; }).join('');
+  dates.map(function(d){ return '<th'+(d===todayISO()?' class="today-col"':'')+'>'+fmtDayShort(d)+'<br><span style="font-weight:500;opacity:.7">'+fmtDateShort(d)+'</span></th>'; }).join('');
 
   var q = document.getElementById('searchName').value.toLowerCase().trim();
   var fk = document.getElementById('filterKategori').value;
@@ -2495,8 +2547,8 @@ return '<tr><td>'+esc(e.name)+deleteRowBtn+'</td><td>'+ruanganHtml+'</td><td sty
   
   try {
     // Tentukan rentang tanggal bulan ini
-    var start = new Date(state.jadwalTahun, state.jadwalBulan - 1, 1).toISOString().slice(0,10);
-    var end = new Date(state.jadwalTahun, state.jadwalBulan, 0).toISOString().slice(0,10);
+    var start = isoLocal(new Date(state.jadwalTahun, state.jadwalBulan - 1, 1));
+    var end = isoLocal(new Date(state.jadwalTahun, state.jadwalBulan, 0));
     
     // ✅ PERBAIKAN: Hapus berdasarkan nama & rentang tanggal. 
     // Ini akan menyapu bersih baris kosong maupun yang ada isinya.
@@ -3164,6 +3216,7 @@ async function loadDashboard(year, month){
     var r = await sb.rpc('rpc_dashboard_stats', { p_tahun: year, p_bulan: month || null });
     if(r.error) throw r.error;
     dashState.rawData = r.data; // ✅ Simpan data asli ke rawData
+    dashState.data = r.data;
     renderDashboard();
   }catch(err){
     console.error('Gagal load dashboard:', err);
@@ -3368,8 +3421,8 @@ async function renderChartTopBottomKehadiran(d) {
 
   var start, end;
   if (month) {
-    start = new Date(year, month - 1, 1).toISOString().slice(0,10);
-    end   = new Date(year, month, 0).toISOString().slice(0,10);
+    start = isoLocal(new Date(year, month - 1, 1));
+    end = isoLocal(new Date(year, month, 0));
   } else {
     start = year + '-01-01';
     end   = year + '-12-31';
@@ -4269,8 +4322,8 @@ async function loadMatrixKehadiran(year) {
     var mEnd = new Date(year, m, 0);
     monthRanges.push({
       bulan: m,
-      start: mStart.toISOString().slice(0,10),
-      end: mEnd.toISOString().slice(0,10)
+      start: isoLocal(mStart),
+      end: isoLocal(mEnd)
     });
   }
 
@@ -5877,8 +5930,8 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 });
 
-document.getElementById('prevDay').addEventListener('click', function(){ if(!state.selectedDate) return; var d = new Date(state.selectedDate+'T00:00:00'); d.setDate(d.getDate()-1); state.selectedDate = d.toISOString().slice(0,10); document.getElementById('dateInput').value = state.selectedDate; renderRekap(); });
-document.getElementById('nextDay').addEventListener('click', function(){ if(!state.selectedDate) return; var d = new Date(state.selectedDate+'T00:00:00'); d.setDate(d.getDate()+1); state.selectedDate = d.toISOString().slice(0,10); document.getElementById('dateInput').value = state.selectedDate; renderRekap(); });
+document.getElementById('prevDay').addEventListener('click', function(){ if(!state.selectedDate) return; var d = new Date(state.selectedDate+'T00:00:00'); d.setDate(d.getDate()-1); state.selectedDate = isoLocal(d); document.getElementById('dateInput').value = state.selectedDate; renderRekap(); });
+document.getElementById('nextDay').addEventListener('click', function(){ if(!state.selectedDate) return; var d = new Date(state.selectedDate+'T00:00:00'); d.setDate(d.getDate()-1); state.selectedDate = isoLocal(d); document.getElementById('dateInput').value = state.selectedDate; renderRekap(); });
 document.getElementById('dateInput').addEventListener('change', function(e){ state.selectedDate = e.target.value; renderRekap(); });
 
 document.getElementById('jadwalMonthSelect').addEventListener('change', function(e){ var b = parseInt(e.target.value, 10); loadDataJadwalBulan(state.jadwalTahun, b); });
@@ -6920,8 +6973,8 @@ async function loadCekShift() {
   try {
     // Tentukan rentang tanggal bulan berjalan
     var now = new Date();
-    var startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0,10);
-    var endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0,10);
+    var startOfMonth = isoLocal(new Date(now.getFullYear(), now.getMonth(), 1));
+    var endOfMonth = isoLocal(new Date(now.getFullYear(), now.getMonth() + 1, 0));
 
     // Query berdasarkan NAMA LENGKAP + BULAN BERJALAN
     var r = await sb.from('pengajuan')
@@ -7002,6 +7055,43 @@ var btnSaveKendaraan = document.getElementById('kendaraanSaveBtn');
 if (btnSaveKendaraan) {
   btnSaveKendaraan.addEventListener('click', saveKendaraan);
 }
+/* ===== MOBILE HELPERS ===== */
+// Tombol Menu bottom nav
+document.getElementById('mobileMenuBtn').addEventListener('click', function(){
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('sidebarBackdrop').classList.add('open');
+});
+
+// Scroll otomatis ke kolom hari ini (sekali per bulan)
+function scrollJadwalToToday(){
+  var key = state.jadwalTahun + '-' + state.jadwalBulan;
+  if (window._jdKey === key) return;
+  var th = document.querySelector('#tableHeadRow th.today-col');
+  var sc = document.querySelector('#tab-jadwal .table-scroll');
+  if (!th || !sc || th.offsetParent === null) return;
+  window._jdKey = key;
+  sc.scrollLeft = Math.max(0, th.offsetLeft - 140);
+}
+var _renderJadwalOrig = renderJadwal;
+renderJadwal = function(){ _renderJadwalOrig(); scrollJadwalToToday(); };
+var _setTabOrig = setTab;
+setTab = function(t){ _setTabOrig(t); if (t === 'jadwal') requestAnimationFrame(scrollJadwalToToday); };
+
+// Swipe kiri/kanan di Rekap = ganti hari
+(function(){
+  var x0 = null, y0 = null, el = document.getElementById('tab-rekap');
+  el.addEventListener('touchstart', function(e){
+    if (e.target.closest('.chips-row')) { x0 = null; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+  }, { passive: true });
+  el.addEventListener('touchend', function(e){
+    if (x0 === null) return;
+    var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) > 70 && Math.abs(dy) < 40)
+      document.getElementById(dx < 0 ? 'nextDay' : 'prevDay').click();
+  }, { passive: true });
+})();
   
 </script>  
 </body>
